@@ -11,6 +11,10 @@ SQLAlchemy. Có các vai trò quản trị viên, chủ trọ, người thuê v�
 
 Demo mới chạy cả React và FastAPI trên một Render Free service, với 6 loại phòng mẫu có ảnh. Đã xác minh HTTPS, đăng ký/đăng nhập, hồ sơ, lọc phòng, lưu/bỏ yêu thích và kiểm tra quyền truy cập trên website thật ngày 04/11/2026. Bạn có thể đăng ký tài khoản bằng thông tin giả để thử; không có tài khoản quản trị công khai. Dữ liệu SQLite và khóa đăng nhập được tạo mới mỗi lần tiến trình khởi động. Dịch vụ miễn phí có thể cần chờ lúc mở lần đầu sau thời gian không hoạt động.
 
+## Video demo
+
+[Xem hoặc tải MP4 1080p](docs/demo/yangrent-1080p.mp4) · [Ảnh bìa](docs/demo/yangrent-thumbnail.jpg) · 72 giây, quay mới ngày 08/12/2026 trên demo web công khai: mở danh sách và xem tiện ích, giá của một căn mẫu. Không gửi yêu cầu thuê, đăng nhập hoặc thanh toán.
+
 ## Điểm bắt đầu khi review
 
 - **Phân quyền và chủ sở hữu:** [dependency xác thực/role](backend/app/core/deps.py) và [API phòng/giữ chỗ](backend/app/routers/rooms.py).
