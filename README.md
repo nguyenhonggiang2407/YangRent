@@ -13,7 +13,7 @@ Demo mới chạy cả React và FastAPI trên một Render Free service, với 
 
 ## Video demo
 
-[Xem hoặc tải MP4 1080p](docs/demo/yangrent-1080p.mp4) · 65 giây: duyệt danh sách và xem giá, tiện ích của một tin mẫu trên demo công khai. Không gửi yêu cầu thuê hoặc thanh toán.
+[Xem hoặc tải MP4 1080p](docs/demo/yangrent-1080p.mp4) · [Ảnh bìa](docs/demo/yangrent-thumbnail.jpg) · 72 giây, quay mới ngày 08/12/2026 trên demo web công khai: mở danh sách và xem tiện ích, giá của một căn mẫu. Không gửi yêu cầu thuê, đăng nhập hoặc thanh toán.
 
 ## Điểm bắt đầu khi review
 
