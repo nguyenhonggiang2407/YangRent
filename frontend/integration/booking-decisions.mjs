@@ -73,6 +73,24 @@ test('owner decisions persist and are visible to the renter', { timeout: 60000 }
       return page
     }
     const renter = await login('tenant', { width: 390, height: 844 })
+    await renter.goto(base + '/rooms/1')
+    await expect(renter.getByRole('button', { name: 'Mở menu tài khoản', exact: true })).toBeVisible()
+    const saved = renter.waitForResponse((r) => r.url() === base + '/api/rooms/1/favorite' && r.request().method() === 'POST')
+    await renter.getByRole('button', { name: 'Lưu', exact: true }).click()
+    assert.equal((await saved).status(), 200)
+    // Delay the real session response to reproduce direct-navigation and reload races.
+    await renter.context().route('**/api/auth/me', async (route) => {
+      const response = await route.fetch()
+      await new Promise((done) => setTimeout(done, 500))
+      await route.fulfill({ response })
+    })
+    for (const reload of [false, true]) {
+      if (reload) await renter.reload()
+      else await renter.goto(base + '/favorites')
+      await expect(renter.getByRole('heading', { name: 'Phòng minh họa 1 — dữ liệu hư cấu', exact: true })).toBeVisible()
+      await expect(renter).toHaveURL(base + '/favorites')
+    }
+    await renter.context().unroute('**/api/auth/me')
     for (const id of [1, 2]) {
       await renter.goto(base + '/rooms/' + id)
       await renter.getByRole('button', { name: 'Chốt phòng', exact: true }).click()
@@ -108,6 +126,9 @@ test('owner decisions persist and are visible to the renter', { timeout: 60000 }
       '    for row in rows: print(*row)',
     ].join('\n')], { cwd, env, encoding: 'utf8', timeout: 10000 })
     assert.deepEqual(stored.trim().split(/\r?\n/), ['1 ACCEPTED RESERVED', '2 REJECTED AVAILABLE'])
+  } catch (error) {
+    console.error('The real-app flow failed before fixture cleanup:', error)
+    throw error
   } finally {
     lines?.close()
     await browser?.close()
@@ -116,6 +137,8 @@ test('owner decisions persist and are visible to the renter', { timeout: 60000 }
       child.kill()
       await stopped
     }
-    await rm(cwd, { recursive: true, force: true })
+    assert.equal(resolve(cwd, '..'), resolve(tmpdir()))
+    assert.ok(cwd.startsWith(join(resolve(tmpdir()), 'yangrent-ui-')))
+    await rm(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
