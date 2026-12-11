@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -30,6 +30,16 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - run: python -m pip install -r ../backend/requirements-dev.txt
+      - name: Verify landlord decisions in the real app
+        run: node --test integration/booking-decisions.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
