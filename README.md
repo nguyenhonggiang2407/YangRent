@@ -174,6 +174,17 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+Kiểm tra luồng chốt phòng trên bản build, chạy từ `frontend` sau khi cài
+`../backend/requirements-dev.txt` trong môi trường Python đang dùng:
+
+```bash
+node --test integration/booking-decisions.mjs
+```
+
+Bài test mở hai phiên trình duyệt thật, tạo yêu cầu, chấp nhận và từ chối,
+sau đó đối chiếu hai bảng điều khiển với SQLite. Nó tự tạo dữ liệu hư cấu
+và chạy FastAPI trên loopback, không đọc cấu hình hoặc dữ liệu production.
+
 ## Cấu trúc
 
 - `frontend/src/`: màn hình, thành phần giao diện và client API.
