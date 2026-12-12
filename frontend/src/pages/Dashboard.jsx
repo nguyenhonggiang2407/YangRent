@@ -360,7 +360,7 @@ function BookingsTab({ role, bookings, onChanged }) {
   const handleAction = async (bookingId, action) => {
     setUpdating(bookingId)
     try {
-      await api.put(`/bookings/${bookingId}/${action}`)
+      await api.put(`/rooms/bookings/${bookingId}/${action}`)
       toast(action === 'accept' ? 'Đã chấp nhận yêu cầu chốt phòng' : 'Đã từ chối yêu cầu')
       onChanged()
     } catch (e) { toast(e.message, 'error') }
