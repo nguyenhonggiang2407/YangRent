@@ -142,10 +142,19 @@ def landlord_dashboard(user: User = Depends(require_auth), db: Session = Depends
 @router.get("/tenant")
 def tenant_dashboard(user: User = Depends(require_auth), db: Session = Depends(get_db)):
     """Tổng quan cho người thuê: phòng, hoá đơn, điện nước, sửa chữa."""
+    from app.models.contract import Contract
     if not user.has_any_role("TENANT", "ADMIN"):
         return ok({"error": "Bạn không phải người thuê"})
 
     data = stats_service.tenant_overview(db, user.id)
+
+    # The active lease still drives room and billing summaries. The Contracts tab
+    # also needs this tenant's sent and signed contracts before activation.
+    contracts = (
+        db.query(Contract).options(*_contract_loads())
+        .filter(Contract.tenant_id == user.id, Contract.status != "DRAFT")
+        .order_by(Contract.created_at.desc(), Contract.id.desc()).limit(20).all()
+    )
 
     # Booking requests cho tenant
     from app.models.rental import RentalRequest
@@ -166,6 +175,7 @@ def tenant_dashboard(user: User = Depends(require_auth), db: Session = Depends(g
 
     return ok({
         "contract": contract_to_dict(data["contract"]) if data["contract"] else None,
+        "contracts": [contract_to_dict(c) for c in contracts],
         "room": room_to_dict(data["room"]) if data["room"] else None,
         "current_invoice": invoice_to_dict(data["current_invoice"]) if data["current_invoice"] else None,
         "invoices": [invoice_to_dict(i) for i in data["invoices"]],

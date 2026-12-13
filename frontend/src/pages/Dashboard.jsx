@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  BarChart3, Building2, Calendar, CheckCircle2, FileText, Gauge, Hammer, Home,
+  BarChart3, Building2, Calendar, CheckCircle2, Clock, FileText, Gauge, Hammer, Home,
   LayoutDashboard, Plus, QrCode, Receipt, RefreshCw, ShieldCheck, Sparkles, TrendingUp,
   User, Users, Wallet, Wrench,
 } from 'lucide-react'
@@ -1221,7 +1221,7 @@ function ProfileShortcut() {
 // ================= TENANT =================
 function TenantView({ data, active, load, onNavigate }) {
   const navigate = useNavigate()
-  const { contract, room, current_invoice: currentInvoice, invoices, total_unpaid, meters, maintenance, bookings } = data
+  const { contract, contracts, room, current_invoice: currentInvoice, invoices, total_unpaid, meters, maintenance, bookings } = data
 
   if (active === 'overview') {
     return (
@@ -1376,7 +1376,7 @@ function TenantView({ data, active, load, onNavigate }) {
   }
 
   if (active === 'bookings') return <BookingsTab role="tenant" bookings={bookings || []} onChanged={load} />
-  if (active === 'contracts') return <ContractsTab role="tenant" contracts={contract ? [contract] : []} onChanged={load} />
+  if (active === 'contracts') return <ContractsTab role="tenant" contracts={contracts ?? (contract ? [contract] : [])} onChanged={load} />
   if (active === 'invoices') return <InvoicesTab role="tenant" invoices={invoices || []} onChanged={load} />
   if (active === 'meters') return <TenantMeters meters={meters || []} />
   if (active === 'maintenance') return <MaintenanceTab role="tenant" items={maintenance || []} onChanged={load} />

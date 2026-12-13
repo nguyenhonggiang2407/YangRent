@@ -51,7 +51,7 @@ export const ROOM_TYPE_LABEL = {
 
 export const MODERATION_LABEL = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' }
 export const INVOICE_STATUS_LABEL = { PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', FAILED: 'Thất bại', EXPIRED: 'Quá hạn' }
-export const CONTRACT_STATUS_LABEL = { DRAFT: 'Nháp', SENT: 'Đã gửi', ACTIVE: 'Đang hiệu lực', COMPLETED: 'Hoàn tất', TERMINATED: 'Chấm dứt' }
+export const CONTRACT_STATUS_LABEL = { DRAFT: 'Nháp', SENT: 'Đã gửi', PENDING_TENANT: 'Chờ người thuê ký', PENDING_LANDLORD: 'Chờ chủ nhà ký', SIGNED: 'Đã ký hai bên', ACTIVE: 'Đang hiệu lực', COMPLETED: 'Hoàn tất', TERMINATED: 'Chấm dứt' }
 export const MAINTENANCE_STATUS_LABEL = { PENDING: 'Chờ xử lý', IN_PROGRESS: 'Đang xử lý', RESOLVED: 'Đã xử lý', REJECTED: 'Từ chối' }
 export const PRIORITY_LABEL = { LOW: 'Thấp', MEDIUM: 'Trung bình', HIGH: 'Cao', URGENT: 'Khẩn cấp' }
 export const REPORT_STATUS_LABEL = { PENDING: 'Chờ xử lý', REVIEWING: 'Đang xem xét', RESOLVED: 'Đã xử lý', REJECTED: 'Từ chối' }

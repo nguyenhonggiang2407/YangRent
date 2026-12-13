@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { chromium, expect } from '@playwright/test'
 
-test('owner decisions persist and are visible to the renter', { timeout: 60000 }, async () => {
+test('owner decisions and both contract signatures persist across roles', { timeout: 90000 }, async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'yangrent-ui-'))
   const python = process.env.PYTHON || 'python'
   const env = {
@@ -126,6 +126,74 @@ test('owner decisions persist and are visible to the renter', { timeout: 60000 }
       '    for row in rows: print(*row)',
     ].join('\n')], { cwd, env, encoding: 'utf8', timeout: 10000 })
     assert.deepEqual(stored.trim().split(/\r?\n/), ['1 ACCEPTED RESERVED', '2 REJECTED AVAILABLE'])
+
+    const openContracts = (page) => page.getByRole('button', { name: 'Hợp đồng', exact: true }).click()
+    await openContracts(landlord)
+    await landlord.getByRole('button', { name: 'Tạo hợp đồng', exact: true }).click()
+    const form = landlord.getByRole('dialog', { name: 'Tạo hợp đồng mới' })
+    await form.getByLabel('Phòng (ID)', { exact: true }).fill('1')
+    // Use the tenant tied to the accepted request in this disposable fixture.
+    const tenantId = execFileSync(python, ['-c', [
+      'import sqlite3',
+      "with sqlite3.connect('yangrent-demo.db') as db:",
+      '    print(db.execute("SELECT seeker_id FROM rental_requests WHERE room_id=1 AND status=?", ("ACCEPTED",)).fetchone()[0])',
+    ].join('\n')], { cwd, env, encoding: 'utf8', timeout: 10000 }).trim()
+    await form.getByLabel('Người thuê (ID)', { exact: true }).fill(tenantId)
+    await form.getByLabel('Giá thuê (đ/tháng)', { exact: true }).fill('2800000')
+    await form.getByLabel('Tiền cọc (đ)', { exact: true }).fill('2800000')
+    await form.getByLabel('Ngày bắt đầu', { exact: true }).fill('2035-06-15')
+    await form.getByLabel('Ngày kết thúc', { exact: true }).fill('2035-12-14')
+    const fixtureTerms = 'Hợp đồng minh họa, không có giao dịch thật.'
+    await form.getByLabel('Điều khoản', { exact: true }).fill(fixtureTerms)
+    const waitPost = (page, path) => page.waitForResponse((r) =>
+      r.url() === base + '/api' + path && r.request().method() === 'POST')
+    const created = waitPost(landlord, '/contracts')
+    await form.getByRole('button', { name: 'Tạo hợp đồng', exact: true }).click()
+    const creation = await created
+    assert.equal(creation.status(), 200)
+    const { id, code, status } = (await creation.json()).data
+    assert.equal(status, 'PENDING_TENANT', 'New contract must be ready for the tenant to sign')
+    const contractCard = (page) => page.locator('.card').filter({ has: page.getByText(code, { exact: true }) })
+    const openContract = (page) => contractCard(page).getByRole('button', { name: 'Xem chi tiết' }).click()
+    const sign = async (page, name, nextStatus) => {
+      await page.getByPlaceholder('Nhập họ tên để ký').fill(name)
+      const signed = waitPost(page, '/contracts/' + id + '/sign')
+      await page.getByRole('button', { name: 'Xác nhận ký', exact: true }).click()
+      const response = await signed
+      assert.equal(response.status(), 200)
+      assert.equal((await response.json()).data.status, nextStatus)
+      await expect(page.getByRole('button', { name: 'Xác nhận ký', exact: true })).toHaveCount(0)
+    }
+    await expect(contractCard(landlord)).toContainText('Chờ người thuê ký')
+    await openContract(landlord)
+    await expect(landlord.getByRole('button', { name: 'Xác nhận ký', exact: true })).toHaveCount(0)
+    await expect(landlord.getByText(fixtureTerms, { exact: true })).toBeVisible()
+    await renter.reload()
+    await openContracts(renter)
+    await openContract(renter)
+    await expect(renter.getByText(fixtureTerms, { exact: true })).toBeVisible()
+    await sign(renter, 'Người thuê minh họa', 'PENDING_LANDLORD')
+    await landlord.reload()
+    await openContracts(landlord)
+    await expect(contractCard(landlord)).toContainText('Chờ chủ nhà ký')
+    await openContract(landlord)
+    await expect(landlord.getByText(/Đã ký: Người thuê minh họa/)).toBeVisible()
+    await sign(landlord, 'Chủ nhà minh họa', 'SIGNED')
+    for (const page of [renter, landlord]) {
+      await page.reload()
+      await openContracts(page)
+      await expect(contractCard(page)).toContainText('Đã ký hai bên')
+      await openContract(page)
+      await expect(page.getByText(/Đã ký: Người thuê minh họa/)).toBeVisible()
+      await expect(page.getByText(/Đã ký: Chủ nhà minh họa/)).toBeVisible()
+    }
+    const persisted = execFileSync(python, ['-c', [
+      'import sqlite3, sys',
+      "with sqlite3.connect('yangrent-demo.db') as db:",
+      '    rows = db.execute("SELECT c.status, r.status, c.tenant_signed_at IS NOT NULL, c.landlord_signed_at IS NOT NULL, b.status FROM contracts c JOIN rooms r ON c.room_id=r.id JOIN rental_requests b ON c.room_id=b.room_id AND c.tenant_id=b.seeker_id WHERE c.id=?", (int(sys.argv[1]),))',
+      '    for row in rows: print(*row)',
+    ].join('\n'), String(id)], { cwd, env, encoding: 'utf8', timeout: 10000 })
+    assert.equal(persisted.trim(), 'SIGNED RENTED 1 1 ACCEPTED')
   } catch (error) {
     console.error('The real-app flow failed before fixture cleanup:', error)
     throw error

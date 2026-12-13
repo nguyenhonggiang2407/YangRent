@@ -30,7 +30,8 @@ def create_contract(db: Session, data) -> Contract:
         room_id=data.room_id, landlord_id=room.landlord_id, tenant_id=data.tenant_id,
         code=code, start_date=data.start_date, end_date=data.end_date,
         monthly_rent=data.monthly_rent, deposit_amount=data.deposit_amount, terms=data.terms,
-        status="SENT",
+        # The dashboard immediately shows the contract to the tenant.
+        status="PENDING_TENANT",
     )
     db.add(contract)
     db.commit()
